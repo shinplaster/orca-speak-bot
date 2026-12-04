@@ -27,7 +27,7 @@ function Get-BotSettings($cfg, [string]$bot) {
     if (-not $cfg.bots.$bot) {
         $cfg.bots | Add-Member -NotePropertyName $bot -NotePropertyValue ([pscustomobject]@{
             enabled = $false; speaker = 3; voice = 'ずんだもん ノーマル'
-            speed = 1.5; pause = 0.5; pre = 0.05; post = 0.05; maxChars = 300
+            speed = 1.5; pause = 0.5; pre = 0.05; post = 0.05; maxChars = 300; autoTurns = $false
         })
     }
     return $cfg.bots.$bot
@@ -63,6 +63,14 @@ function Find-BotByPath([string]$path) {
 
 # Prompts Orca sends on its own (automation events, look-around runs, agent/item mail, nudges).
 $OrcaAutoPromptPattern = '(?m)^(\[Orca event:|Look around:|\[Payload:|\[Reply: orca orchestration|\[For your information|\[Orca: Item \d+ |──── From:)'
+# Look-around runs are never read, even for bots that read automatic turns.
+$LookAroundPromptPattern = '(?m)^Look around:'
+
+# True when the turn started by this prompt must not be read for a bot with these settings.
+function Test-SkipPrompt([string]$prompt, $settings) {
+    if ($prompt -notmatch $OrcaAutoPromptPattern) { return $false }
+    return ($settings.autoTurns -ne $true -or $prompt -match $LookAroundPromptPattern)
+}
 
 # Replaces words with the readings in config.json ("readings": { word: reading }).
 # Case-insensitive, in one pass, longer words first, so a reading is never replaced again.
@@ -79,7 +87,8 @@ function Convert-Readings([string]$text) {
 # Turns a markdown reply into short plain sentences for speech; returns '' when nothing to say.
 function ConvertTo-SpeechText([string]$text, [int]$max = 300) {
     if (-not $text) { return '' }
-    if ($text.Trim() -match '^NO_REPLY$') { return '' }
+    # NO_REPLY alone, or closing a short note, means there is nothing to say.
+    if ($text.Trim() -match '(?<![A-Za-z0-9_])NO_REPLY$') { return '' }
     # Things that are hard to follow by ear are replaced with a short spoken stand-in.
     $t = $text -replace "`r", ''
     $t = [regex]::Replace($t, '(?s)```.*?```', "`nコードで示します。`n")

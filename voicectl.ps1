@@ -2,6 +2,7 @@
 #   voicectl.ps1 <bot> on|off|toggle|status|test [text]
 #   voicectl.ps1 <bot> voice <speaker> [style]     (or a style id number)
 #   voicectl.ps1 <bot> speed <0.5-2.0> | pause <0-2.0> | silence <seconds> | length <50-1000>
+#   voicectl.ps1 <bot> auto on|off     (also read turns Orca started on its own)
 #   voicectl.ps1 status | voices [filter] | stop
 #   voicectl.ps1 reading list | reading add <word> <reading> | reading remove <word>
 # -Announce speaks the result (used by the desktop toggle shortcut).
@@ -24,7 +25,8 @@ function Fail([string]$msg) { Write-Output "エラー: $msg"; exit 1 }
 function Format-Settings([string]$name, $s) {
     $state = if ($s.enabled) { 'オン' } else { 'オフ' }
     $len = if ($s.maxChars) { $s.maxChars } else { 300 }
-    "{0}: {1} / 声 {2}（id {3}）/ 速さ {4} / 文の間 {5} / 無音 {6}秒 / 最大 {7}文字" -f $name, $state, $s.voice, $s.speaker, $s.speed, $s.pause, $s.pre, $len
+    $auto = if ($s.autoTurns -eq $true) { '読む' } else { '読まない' }
+    "{0}: {1} / 声 {2}（id {3}）/ 速さ {4} / 文の間 {5} / 無音 {6}秒 / 最大 {7}文字 / 自動のターン {8}" -f $name, $state, $s.voice, $s.speaker, $s.speed, $s.pause, $s.pre, $len, $auto
 }
 
 $SupportedAgents = @('claude', 'antigravity')
@@ -175,9 +177,16 @@ switch ($Command) {
         $s | Add-Member -NotePropertyName maxChars -NotePropertyValue $v -Force; Save-VoiceConfig $cfg
         Out-Result "$Bot が読み上げる文字数の上限を $v 文字にしました。"
     }
+    'auto' {
+        $v = "$($Rest -join ' ')"
+        if ($v -notin @('on', 'off')) { Fail 'auto は on か off で指定してください。' }
+        $s | Add-Member -NotePropertyName autoTurns -NotePropertyValue ($v -eq 'on') -Force; Save-VoiceConfig $cfg
+        if ($v -eq 'on') { Out-Result "$Bot は Orca が自動で始めたターンも読むようにしました。" }
+        else { Out-Result "$Bot は Orca が自動で始めたターンを読まないようにしました。" }
+    }
     'test' {
         $text = if ($Rest) { $Rest -join ' ' } else { "$Bot です。この声で読み上げます。" }
         Add-SpeechJob $Bot (Convert-Readings $text); Write-Output "$Bot の声でテストを流しました。"
     }
-    default { Fail "「$Command」は分かりません。on / off / toggle / status / voice / speed / pause / silence / length / test のどれかです。" }
+    default { Fail "「$Command」は分かりません。on / off / toggle / status / voice / speed / pause / silence / length / auto / test のどれかです。" }
 }

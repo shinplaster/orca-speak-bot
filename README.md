@@ -12,7 +12,8 @@ Reads Orca bots' replies aloud with VOICEVOX on Windows, with a `/speak-bot` ski
 - 複数の Bot がほぼ同時に返答しても、重ならずに順番に読む
 - 表・コード・URL・ファイルの場所は、「表で示します」などの短い言葉に置き換えて読む
 - 読み間違える言葉は、「言葉 → 読み」の表に登録して読み方を直す
-- Orca が自動で始めた返答（自動化のイベント、エージェント同士のメールなど）は読まない
+- Orca が自動で始めた返答（自動化のイベント、エージェント同士のメールなど）は読まない（Bot ごとに読むようにもできる。look-around の返答はどちらでも読まない）
+- 返答が `NO_REPLY` だけ、または `NO_REPLY` で終わるときは読まない
 - VOICEVOX が使えないときは Windows の音声（Haruka）で読む
 
 対応している Bot：Claude Code の Bot と Antigravity の Bot。
@@ -53,6 +54,7 @@ powershell -ExecutionPolicy Bypass -File voicectl.ps1 <引数>
 | `<bot> pause <0〜2.0>` | 文の途中の「、」などで止まる長さ（倍率） |
 | `<bot> silence <0〜1.0>` | 話し始め・終わりの無音（秒） |
 | `<bot> length <50〜1000>` | 1回に読み上げる文字数の上限（初期値 300） |
+| `<bot> auto on` / `off` | Orca が自動で始めたターンも読むかどうか（初期値 off。例 `my-bot auto on`。look-around のターンは on でも読まない） |
 | `<bot> test [文]` | その Bot の声で試しに読む |
 | `status` | 全 Bot の設定一覧 |
 | `voices [名前]` | 使える声とスタイルの一覧 |

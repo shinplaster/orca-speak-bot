@@ -15,8 +15,8 @@ if (-not $bot) { Exit-Hook }
 $s = (Read-VoiceConfig).bots.($bot.Name)
 if (-not $s -or -not $s.enabled) { Exit-Hook }
 
-# Skip turns Orca started on its own.
-if ($payload.lastUserInput -match $OrcaAutoPromptPattern) { Exit-Hook }
+# Skip turns Orca started on its own, unless the bot has autoTurns on (look-around runs never).
+if (Test-SkipPrompt $payload.lastUserInput $s) { Exit-Hook }
 
 # The reply is the last PLANNER_RESPONSE after the last user input in the transcript.
 $text = ''
