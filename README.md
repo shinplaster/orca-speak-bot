@@ -1,4 +1,4 @@
-# speak-bot
+# orca-speak-bot
 
 Orca で動く AI エージェントの Bot の返答を、[VOICEVOX](https://voicevox.hiroshiba.jp/) の声で読み上げる仕組みと、その設定を変えるスキル `/speak-bot` です。Windows 用です。
 
@@ -26,8 +26,8 @@ Reads Orca bots' replies aloud with VOICEVOX on Windows, with a `/speak-bot` ski
 ## インストール
 
 ```powershell
-git clone https://github.com/shinplaster/speak-bot.git
-cd speak-bot
+git clone https://github.com/shinplaster/orca-speak-bot.git
+cd orca-speak-bot
 powershell -ExecutionPolicy Bypass -File install.ps1 -SkillsDir "<Claude Code の skills フォルダ>"
 ```
 
