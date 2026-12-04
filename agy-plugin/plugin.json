@@ -1,0 +1,6 @@
+{
+  "name": "bot-voice",
+  "displayName": "Bot Voice",
+  "description": "Reads Orca bots' replies aloud with VOICEVOX (Stop hook) and adds the speak-bot skill.",
+  "version": "1.0.0"
+}

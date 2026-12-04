@@ -1,0 +1,37 @@
+---
+name: speak-bot
+description: Orca の Bot の返答を VOICEVOX で読み上げる設定を変える。/speak-bot <Bot名> on|off、声（例 WhiteCUL たのしい）、話す速さ、文の間、無音、読み上げる文字数、状態の確認、声の一覧、読み上げの停止。「喋らせて」「読み上げをオフ」「声を変えて」「もっと速く」などと頼まれたときに使う。
+argument-hint: "[Bot名] on|off|toggle|status|voice <声> [スタイル]|speed <倍率>|pause <倍率>|silence <秒>|length <文字数>|test [文]  /  status|voices [名前]|stop"
+---
+
+# speak-bot
+
+Orca の Bot（このPCで動く Claude と Antigravity の Bot）の返答を、Bot ごとの声で読み上げる。
+複数の Bot が同時に返答したときは順番に読む。仕組みは `{{VOICE_ROOT}}`。
+
+## 使い方
+
+すべて次の1つのコマンドで行う。結果の行をそのままオーナーに伝える。
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{VOICE_ROOT}}\voicectl.ps1" <引数>
+```
+
+| 引数 | すること |
+|---|---|
+| `<bot> on` / `off` / `toggle` | 読み上げをオン・オフする（on で、Claude の Bot は .claude/settings.json に Stop フックを、Antigravity の Bot は bot-voice プラグインを入れる） |
+| `<bot> status` | その Bot の今の設定 |
+| `<bot> voice <声の名前> [スタイル]` | 声を変える（例 `voice WhiteCUL たのしい`、`voice ずんだもん`、id の数字でも可） |
+| `<bot> speed <0.5〜2.0>` | 話す速さ（倍率） |
+| `<bot> pause <0〜2.0>` | 文の途中の「、」などで止まる長さ（倍率） |
+| `<bot> silence <0〜1.0>` | 話し始め・終わりの無音（秒） |
+| `<bot> length <50〜1000>` | 1回に読み上げる文字数の上限（初期値 300。超えた分は文の切れ目で切って「以下、省略します」と言う） |
+| `<bot> test [文]` | その Bot の声で試しに読む（オフでも読む） |
+| `status` | 全 Bot の設定一覧 |
+| `voices [名前]` | 使える声とスタイルの一覧（名前で絞り込める） |
+| `stop` | 今の読み上げを止め、待っている分も消す |
+
+- Bot 名を言われなかったときは、自分の Bot 名（自分のホームの bot.json の name）を使う。
+- 自然な言い方で頼まれたら引数に直す（「もう少し速く」なら今の値を status で見てから少し上げる）。
+- 設定は次の読み上げから効く。on で新しくフックを入れた Bot は、その Bot の新しいチャットから読み上げが始まることがある。
+- エラーの行（「エラー:」で始まる）が出たら、その内容をそのまま伝える。

@@ -1,0 +1,11 @@
+{
+  "bot-voice": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{VOICE_ROOT_FWD}}/speak-reply-agy.ps1",
+        "timeout": 30
+      }
+    ]
+  }
+}
