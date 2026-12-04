@@ -12,11 +12,12 @@ function Read-Utf8([string]$path) { [IO.File]::ReadAllText($path, [Text.Encoding
 function Write-Utf8([string]$path, [string]$text) { [IO.File]::WriteAllText($path, $text, $Utf8NoBom) }
 
 function Read-VoiceConfig {
-    if (Test-Path $ConfigPath) {
-        $cfg = Read-Utf8 $ConfigPath | ConvertFrom-Json
-        if ($cfg.bots) { return $cfg }
-    }
-    return [pscustomobject]@{ bots = [pscustomobject]@{} }
+    $cfg = $null
+    if (Test-Path $ConfigPath) { $cfg = Read-Utf8 $ConfigPath | ConvertFrom-Json }
+    if (-not $cfg) { $cfg = [pscustomobject]@{} }
+    # Keep other top-level keys (e.g. readings) even when no bot is set up yet.
+    if (-not $cfg.bots) { $cfg | Add-Member -NotePropertyName bots -NotePropertyValue ([pscustomobject]@{}) -Force }
+    return $cfg
 }
 
 function Save-VoiceConfig($cfg) { Write-Utf8 $ConfigPath ($cfg | ConvertTo-Json -Depth 10) }
@@ -63,6 +64,18 @@ function Find-BotByPath([string]$path) {
 # Prompts Orca sends on its own (automation events, look-around runs, agent/item mail, nudges).
 $OrcaAutoPromptPattern = '(?m)^(\[Orca event:|Look around:|\[Payload:|\[Reply: orca orchestration|\[For your information|\[Orca: Item \d+ |──── From:)'
 
+# Replaces words with the readings in config.json ("readings": { word: reading }).
+# Case-insensitive, in one pass, longer words first, so a reading is never replaced again.
+function Convert-Readings([string]$text) {
+    $map = @{}
+    foreach ($p in (Read-VoiceConfig).readings.PSObject.Properties) {
+        if ($p.Name) { $map[$p.Name] = [string]$p.Value }
+    }
+    if (-not $text -or $map.Count -eq 0) { return $text }
+    $pattern = (@($map.Keys | Sort-Object Length -Descending | ForEach-Object { [regex]::Escape($_) })) -join '|'
+    return [regex]::Replace($text, $pattern, [Text.RegularExpressions.MatchEvaluator] { param($m) $map[$m.Value] }, 'IgnoreCase')
+}
+
 # Turns a markdown reply into short plain sentences for speech; returns '' when nothing to say.
 function ConvertTo-SpeechText([string]$text, [int]$max = 300) {
     if (-not $text) { return '' }
@@ -77,6 +90,8 @@ function ConvertTo-SpeechText([string]$text, [int]$max = 300) {
     $t = [regex]::Replace($t, '(?<![\w/])[A-Za-z]:[\\/][^\s`、。，）)」]*', 'ファイルの場所')
     $t = [regex]::Replace($t, '`([^`]*)`', '$1')
     $t = [regex]::Replace($t, '(?m)^\s*(#+|>|[-*]|\d+\.|\|)\s*', '')
+    # Before symbols are dropped, so words containing "_" and the like still match.
+    $t = Convert-Readings $t
     $t = $t -replace '[*_|#~]', '' -replace '-{3,}', ' '
     $t = [regex]::Replace($t, '\s+', ' ').Trim()
     # Keep it short: about the first $max characters, cut at a sentence end.

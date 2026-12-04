@@ -11,6 +11,7 @@ Reads Orca bots' replies aloud with VOICEVOX on Windows, with a `/speak-bot` ski
 - 話す速さ、文の間、話し始め・終わりの無音、読み上げる文字数の上限を変える
 - 複数の Bot がほぼ同時に返答しても、重ならずに順番に読む
 - 表・コード・URL・ファイルの場所は、「表で示します」などの短い言葉に置き換えて読む
+- 読み間違える言葉は、「言葉 → 読み」の表に登録して読み方を直す
 - Orca が自動で始めた返答（自動化のイベント、エージェント同士のメールなど）は読まない
 - VOICEVOX が使えないときは Windows の音声（Haruka）で読む
 
@@ -56,6 +57,11 @@ powershell -ExecutionPolicy Bypass -File voicectl.ps1 <引数>
 | `status` | 全 Bot の設定一覧 |
 | `voices [名前]` | 使える声とスタイルの一覧 |
 | `stop` | 今の読み上げを止め、待っている分も消す |
+| `reading list` | 読み方の表を見る |
+| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add fgo-bot-chan エフジーオーボットチャン`） |
+| `reading remove <語>` | 読み方を消す |
+
+読み方の表は全 Bot 共通で、`config.json` のトップレベルの `readings`（`{ "語": "読み" }`）に置きます。大文字と小文字は区別せず、長い語から先に置き換えます。語は他の単語の一部に一致しても置き換わるので、短すぎる語の登録には注意してください。
 
 `toggle` に `-Announce` を付けると、結果を声で知らせます。デスクトップのショートカットからオン・オフするときに便利です。
 
@@ -72,7 +78,7 @@ powershell -ExecutionPolicy Bypass -File voicectl.ps1 <引数>
 | `skill/SKILL.md.template` | スキルのひな形（インストール時にこのフォルダの場所が入る） |
 | `agy-plugin/` | Antigravity 用プラグインのひな形 |
 
-Bot ごとの設定は `config.json`、読み上げ待ちは `queue/` に置かれます（どちらも Git の管理外）。
+Bot ごとの設定と読み方の表は `config.json`、読み上げ待ちは `queue/` に置かれます（どちらも Git の管理外）。
 
 ## ライセンス
 

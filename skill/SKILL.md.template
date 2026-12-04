@@ -1,7 +1,7 @@
 ---
 name: speak-bot
-description: Orca の Bot の返答を VOICEVOX で読み上げる設定を変える。/speak-bot <Bot名> on|off、声（例 WhiteCUL たのしい）、話す速さ、文の間、無音、読み上げる文字数、状態の確認、声の一覧、読み上げの停止。「喋らせて」「読み上げをオフ」「声を変えて」「もっと速く」などと頼まれたときに使う。
-argument-hint: "[Bot名] on|off|toggle|status|voice <声> [スタイル]|speed <倍率>|pause <倍率>|silence <秒>|length <文字数>|test [文]  /  status|voices [名前]|stop"
+description: Orca の Bot の返答を VOICEVOX で読み上げる設定を変える。/speak-bot <Bot名> on|off、声（例 WhiteCUL たのしい）、話す速さ、文の間、無音、読み上げる文字数、言葉の読み方、状態の確認、声の一覧、読み上げの停止。「喋らせて」「読み上げをオフ」「声を変えて」「もっと速く」「この言葉はこう読んで」などと頼まれたときに使う。
+argument-hint: "[Bot名] on|off|toggle|status|voice <声> [スタイル]|speed <倍率>|pause <倍率>|silence <秒>|length <文字数>|test [文]  /  status|voices [名前]|stop|reading list|add <語> <読み>|remove <語>"
 ---
 
 # speak-bot
@@ -30,6 +30,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{VOICE_ROOT}}\voicectl
 | `status` | 全 Bot の設定一覧 |
 | `voices [名前]` | 使える声とスタイルの一覧（名前で絞り込める） |
 | `stop` | 今の読み上げを止め、待っている分も消す |
+| `reading list` | 読み方の表を見る（全 Bot 共通） |
+| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add fgo-bot-chan エフジーオーボットチャン`。大文字小文字は区別しない） |
+| `reading remove <語>` | 読み方を消す |
 
 - Bot 名を言われなかったときは、自分の Bot 名（自分のホームの bot.json の name）を使う。
 - 自然な言い方で頼まれたら引数に直す（「もう少し速く」なら今の値を status で見てから少し上げる）。

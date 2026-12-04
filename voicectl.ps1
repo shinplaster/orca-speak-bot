@@ -3,6 +3,7 @@
 #   voicectl.ps1 <bot> voice <speaker> [style]     (or a style id number)
 #   voicectl.ps1 <bot> speed <0.5-2.0> | pause <0-2.0> | silence <seconds> | length <50-1000>
 #   voicectl.ps1 status | voices [filter] | stop
+#   voicectl.ps1 reading list | reading add <word> <reading> | reading remove <word>
 # -Announce speaks the result (used by the desktop toggle shortcut).
 param(
     [Parameter(Position = 0)][string]$Bot,
@@ -82,11 +83,38 @@ function Resolve-Voice([string[]]$words) {
     return @($st.id, "$($sp.name) $($st.name)")
 }
 
+# Edits the word -> reading table shared by all bots.
+function Invoke-ReadingCommand([string]$action, [string[]]$words) {
+    $cfg = Read-VoiceConfig
+    if (-not $cfg.readings) { $cfg | Add-Member -NotePropertyName readings -NotePropertyValue ([pscustomobject]@{}) -Force }
+    switch ($action) {
+        { $_ -in @('', 'list') } {
+            $entries = @($cfg.readings.PSObject.Properties)
+            if ($entries.Count -eq 0) { Write-Output '読み方の表は空です。' }
+            foreach ($p in $entries) { Write-Output "$($p.Name) → $($p.Value)" }
+        }
+        'add' {
+            if ($words.Count -lt 2 -or -not "$($words[0])".Trim()) { Fail '語と読みを指定してください（例: reading add fgo-bot-chan エフジーオーボットチャン）。' }
+            $word = $words[0]; $yomi = ($words | Select-Object -Skip 1) -join ' '
+            $cfg.readings | Add-Member -NotePropertyName $word -NotePropertyValue $yomi -Force
+            Save-VoiceConfig $cfg; Out-Result "「$word」を「$yomi」と読むようにしました。"
+        }
+        'remove' {
+            $word = "$($words -join ' ')"
+            if (-not $word) { Fail '消す語を指定してください（例: reading remove fgo-bot-chan）。' }
+            if (-not $cfg.readings.PSObject.Properties[$word]) { Fail "「$word」は読み方の表にありません。" }
+            $cfg.readings.PSObject.Properties.Remove($word)
+            Save-VoiceConfig $cfg; Out-Result "「$word」を読み方の表から消しました。"
+        }
+        default { Fail "「$action」は分かりません。reading list / add / remove のどれかです。" }
+    }
+}
+
 # Global commands (no bot name).
 switch ($Bot) {
     '' { $Bot = 'status' }
 }
-if ($Bot -in @('status', 'voices', 'stop')) {
+if ($Bot -in @('status', 'voices', 'stop', 'reading')) {
     $filter = if ($Command) { ((@($Command) + $Rest) -join ' ').Trim() } else { '' }
     switch ($Bot) {
         'status' {
@@ -104,6 +132,7 @@ if ($Bot -in @('status', 'voices', 'stop')) {
             }
         }
         'stop' { Stop-Speech; Out-Result '読み上げを止めました。' }
+        'reading' { Invoke-ReadingCommand $Command $Rest }
     }
     exit 0
 }
@@ -148,7 +177,7 @@ switch ($Command) {
     }
     'test' {
         $text = if ($Rest) { $Rest -join ' ' } else { "$Bot です。この声で読み上げます。" }
-        Add-SpeechJob $Bot $text; Write-Output "$Bot の声でテストを流しました。"
+        Add-SpeechJob $Bot (Convert-Readings $text); Write-Output "$Bot の声でテストを流しました。"
     }
     default { Fail "「$Command」は分かりません。on / off / toggle / status / voice / speed / pause / silence / length / test のどれかです。" }
 }
