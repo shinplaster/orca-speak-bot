@@ -94,14 +94,14 @@ function Invoke-ReadingCommand([string]$action, [string[]]$words) {
             foreach ($p in $entries) { Write-Output "$($p.Name) → $($p.Value)" }
         }
         'add' {
-            if ($words.Count -lt 2 -or -not "$($words[0])".Trim()) { Fail '語と読みを指定してください（例: reading add fgo-bot-chan エフジーオーボットチャン）。' }
+            if ($words.Count -lt 2 -or -not "$($words[0])".Trim()) { Fail '語と読みを指定してください（例: reading add my-bot マイボット）。' }
             $word = $words[0]; $yomi = ($words | Select-Object -Skip 1) -join ' '
             $cfg.readings | Add-Member -NotePropertyName $word -NotePropertyValue $yomi -Force
             Save-VoiceConfig $cfg; Out-Result "「$word」を「$yomi」と読むようにしました。"
         }
         'remove' {
             $word = "$($words -join ' ')"
-            if (-not $word) { Fail '消す語を指定してください（例: reading remove fgo-bot-chan）。' }
+            if (-not $word) { Fail '消す語を指定してください（例: reading remove my-bot）。' }
             if (-not $cfg.readings.PSObject.Properties[$word]) { Fail "「$word」は読み方の表にありません。" }
             $cfg.readings.PSObject.Properties.Remove($word)
             Save-VoiceConfig $cfg; Out-Result "「$word」を読み方の表から消しました。"

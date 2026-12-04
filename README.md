@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File voicectl.ps1 <引数>
 | `voices [名前]` | 使える声とスタイルの一覧 |
 | `stop` | 今の読み上げを止め、待っている分も消す |
 | `reading list` | 読み方の表を見る |
-| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add fgo-bot-chan エフジーオーボットチャン`） |
+| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add my-bot マイボット`） |
 | `reading remove <語>` | 読み方を消す |
 
 読み方の表は全 Bot 共通で、`config.json` のトップレベルの `readings`（`{ "語": "読み" }`）に置きます。大文字と小文字は区別せず、長い語から先に置き換えます。語は他の単語の一部に一致しても置き換わるので、短すぎる語の登録には注意してください。

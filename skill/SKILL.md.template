@@ -31,7 +31,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{VOICE_ROOT}}\voicectl
 | `voices [名前]` | 使える声とスタイルの一覧（名前で絞り込める） |
 | `stop` | 今の読み上げを止め、待っている分も消す |
 | `reading list` | 読み方の表を見る（全 Bot 共通） |
-| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add fgo-bot-chan エフジーオーボットチャン`。大文字小文字は区別しない） |
+| `reading add <語> <読み>` | 読み方を足す・直す（例 `reading add my-bot マイボット`。大文字小文字は区別しない） |
 | `reading remove <語>` | 読み方を消す |
 
 - Bot 名を言われなかったときは、自分の Bot 名（自分のホームの bot.json の name）を使う。
