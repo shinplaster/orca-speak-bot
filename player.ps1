@@ -31,27 +31,34 @@ function Get-SynthBytes($task) {
     return ,$resp.Content.ReadAsByteArrayAsync().Result
 }
 
+# Plays the sentences in order; the next one is synthesized while the current one plays.
+# $played counts the sentences played, so a retry can resume after them.
+function Invoke-Voicevox($s, [string[]]$chunks, [ref]$played) {
+    $pending = Start-Synth $s $chunks[0]
+    for ($i = 0; $i -lt $chunks.Count; $i++) {
+        $bytes = Get-SynthBytes $pending
+        if ($i + 1 -lt $chunks.Count) { $pending = Start-Synth $s $chunks[$i + 1] }
+        $ms = New-Object IO.MemoryStream(, $bytes)
+        (New-Object System.Media.SoundPlayer $ms).PlaySync()
+        $ms.Dispose()
+        $played.Value++
+    }
+}
+
 function Invoke-Job([string]$bot, [string]$text) {
     $s = Get-BotSettings (Read-VoiceConfig) $bot
+    $chunks = @([regex]::Matches($text, '[^。！？!?]+[。！？!?]?') | ForEach-Object { $_.Value.Trim() } | Where-Object { $_ })
+    if ($chunks.Count -eq 0) { return }
     $played = 0
-    try {
-        if (Start-Engine) {
-            # Sentence by sentence; the next sentence is synthesized while the current one plays.
-            $chunks = @([regex]::Matches($text, '[^。！？!?]+[。！？!?]?') | ForEach-Object { $_.Value.Trim() } | Where-Object { $_ })
-            if ($chunks.Count -gt 0) {
-                $pending = Start-Synth $s $chunks[0]
-                for ($i = 0; $i -lt $chunks.Count; $i++) {
-                    $bytes = Get-SynthBytes $pending
-                    if ($i + 1 -lt $chunks.Count) { $pending = Start-Synth $s $chunks[$i + 1] }
-                    $ms = New-Object IO.MemoryStream(, $bytes)
-                    (New-Object System.Media.SoundPlayer $ms).PlaySync()
-                    $ms.Dispose()
-                    $played++
-                }
-            }
+    # If the engine fails (it can get stuck returning errors), restart it once and resume.
+    for ($attempt = 0; $attempt -lt 2; $attempt++) {
+        try {
+            $ready = if ($attempt -eq 0) { Start-Engine } else { Restart-Engine }
+            if (-not $ready) { break }
+            Invoke-Voicevox $s @($chunks[$played..($chunks.Count - 1)]) ([ref]$played)
             return
-        }
-    } catch {}
+        } catch {}
+    }
     # VOICEVOX unavailable before anything played: fall back to Windows' Haruka.
     if ($played -eq 0) { Invoke-SapiSpeak $text }
 }

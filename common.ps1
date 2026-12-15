@@ -125,6 +125,14 @@ function Start-Engine {
     return $false
 }
 
+# Stops the engine and starts it again; used when it keeps failing to synthesize.
+function Restart-Engine {
+    Get-Process run -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $EngineExe } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 20 -and (Test-Engine); $i++) { Start-Sleep -Milliseconds 250 }
+    return (Start-Engine)
+}
+
 function Get-Speakers {
     $bytes = (Invoke-WebRequest "$EngineBase/speakers" -UseBasicParsing).RawContentStream.ToArray()
     # PowerShell 5.1 emits a JSON array as one object; assigning first unrolls it.

@@ -14,7 +14,7 @@ Reads Orca bots' replies aloud with VOICEVOX on Windows, with a `/speak-bot` ski
 - 読み間違える言葉は、「言葉 → 読み」の表に登録して読み方を直す
 - Orca が自動で始めた返答（自動化のイベント、エージェント同士のメールなど）は読まない（Bot ごとに読むようにもできる。look-around の返答はどちらでも読まない）
 - 返答が `NO_REPLY` だけ、または `NO_REPLY` で終わるときは読まない
-- VOICEVOX が使えないときは Windows の音声（Haruka）で読む
+- VOICEVOX のエンジンがエラーを返すときは一度だけ再起動して読み直し、それでも使えないときは Windows の音声（Haruka）で読む
 
 対応している Bot：Claude Code の Bot と Antigravity の Bot。
 
