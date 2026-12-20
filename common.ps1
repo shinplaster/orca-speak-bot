@@ -116,13 +116,28 @@ function ConvertTo-SpeechText([string]$text, [int]$max = 300) {
 
 function Test-Engine { try { Invoke-WebRequest "$EngineBase/version" -TimeoutSec 2 -UseBasicParsing | Out-Null; $true } catch { $false } }
 
+# Starts the engine with the given extra arguments and waits until it answers.
+# Returns $false (and stops it) when it exits early or does not answer in time.
+function Start-EngineProcess([string]$extraArgs) {
+    # Engine only (no VOICEVOX GUI), hidden; it keeps running for later replies.
+    $p = Start-Process -FilePath $EngineExe -ArgumentList "--host 127.0.0.1 --port 50021 $extraArgs".Trim() -WindowStyle Hidden -PassThru
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Milliseconds 500
+        if (Test-Engine) { return $true }
+        if ($p.HasExited) { return $false }
+    }
+    Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+    return $false
+}
+
+# Uses the GPU unless config.json has "useGpu": false; falls back to the CPU so reading never stops.
 function Start-Engine {
     if (Test-Engine) { return $true }
     if (-not (Test-Path $EngineExe)) { return $false }
-    # Engine only (no VOICEVOX GUI), hidden; it keeps running for later replies.
-    Start-Process -FilePath $EngineExe -ArgumentList '--host 127.0.0.1 --port 50021' -WindowStyle Hidden | Out-Null
-    for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; if (Test-Engine) { return $true } }
-    return $false
+    if ((Read-VoiceConfig).useGpu -ne $false) {
+        if (Start-EngineProcess '--use_gpu') { return $true }
+    }
+    return (Start-EngineProcess '')
 }
 
 # Stops the engine and starts it again; used when it keeps failing to synthesize.
