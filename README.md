@@ -14,6 +14,7 @@ Reads Orca bots' replies aloud with VOICEVOX on Windows, with a `/speak-bot` ski
 - 読み間違える言葉は、「言葉 → 読み」の表に登録して読み方を直す
 - Orca が自動で始めた返答（自動化のイベント、エージェント同士のメールなど）は読まない（Bot ごとに読むようにもできる。look-around の返答はどちらでも読まない）
 - 返答が `NO_REPLY` だけ、または `NO_REPLY` で終わるときは読まない
+- VOICEVOX のエンジンは GPU で起動して速く読む（GPU で起動できないときは CPU で起動し直す）
 - VOICEVOX のエンジンがエラーを返すときは一度だけ再起動して読み直し、それでも使えないときは Windows の音声（Haruka）で読む
 
 対応している Bot：Claude Code の Bot と Antigravity の Bot。
@@ -64,6 +65,8 @@ powershell -ExecutionPolicy Bypass -File voicectl.ps1 <引数>
 | `reading remove <語>` | 読み方を消す |
 
 読み方の表は全 Bot 共通で、`config.json` のトップレベルの `readings`（`{ "語": "読み" }`）に置きます。大文字と小文字は区別せず、長い語から先に置き換えます。語は他の単語の一部に一致しても置き換わるので、短すぎる語の登録には注意してください。
+
+エンジンは GPU（`--use_gpu`）で起動します。GPU で起動できないときは、自動的に CPU で起動し直します。CPU だけで動かしたいときは、`config.json` のトップレベルに `"useGpu": false` を書きます。設定を変えたあとは、動いているエンジンを止めると次の読み上げから反映されます。
 
 `toggle` に `-Announce` を付けると、結果を声で知らせます。デスクトップのショートカットからオン・オフするときに便利です。
 
